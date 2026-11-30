@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carbon Cycle Pac-Man - Year 9 Science</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <div class="hud">
+      <div id="score">Carbon Score: 0</div>
+      <div id="lives">Atom Stability (Lives): 3</div>
+      <div id="sink-status">Sink Ready: Collect Green Orbs</div>
+    </div>
+    <div id="fact-banner">Fact: Photosynthesis: Plants absorb CO2 and sunlight to make glucose.</div>
+    <div class="canvas-wrap">
+      <canvas id="gameCanvas" width="672" height="672"></canvas>
+      <div id="quiz-modal" class="modal hidden">
+        <div class="modal-card">
+          <div class="modal-tag">CARBON SINK CHECKPOINT</div>
+          <h2 id="quiz-question"></h2>
+          <div id="quiz-options" class="options"></div>
+          <div id="quiz-feedback" class="feedback"></div>
+        </div>
+      </div>
+      <div id="end-modal" class="modal hidden">
+        <div class="modal-card">
+          <h2 id="end-title"></h2>
+          <p id="end-score"></p>
+          <button id="restart-btn" type="button">Play Again</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
