@@ -8,46 +8,61 @@ body {
   min-height: 100vh;
   display: grid;
   place-items: center;
-  background: #0c1018;
-  color: #f0f5fa;
+  background: #0a0f19;
+  color: #ffffff;
 }
 
 .app {
-  width: 672px;
+  width: 800px;
   max-width: 96vw;
 }
 
-.hud {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px 6px;
-  background: #121926;
-  border-top: 2px solid #4287f5;
+#feedback-bar {
+  min-height: 30px;
+  padding: 4px 10px;
+  color: #ffdc00;
+  font-size: 20px;
   font-weight: bold;
-  font-size: 16px;
-}
-
-#fact-banner {
-  padding: 6px 16px 12px;
-  background: #121926;
-  border-bottom: 2px solid #4287f5;
-  font-size: 14px;
-  color: #d6e2f0;
 }
 
 .canvas-wrap {
   position: relative;
-  width: 672px;
-  height: 672px;
+  width: 800px;
+  height: 600px;
   max-width: 96vw;
+  aspect-ratio: 4 / 3;
 }
 
 canvas {
   display: block;
   width: 100%;
   height: 100%;
-  background: #0c1018;
+  background: #0a0f19;
+}
+
+.hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 15px;
+  background: #0a0f19;
+  font-size: 22px;
+}
+
+.hud-score {
+  color: #32dc64;
+  font-weight: bold;
+}
+
+.hud-lives {
+  color: #ff4646;
+  font-weight: bold;
+}
+
+.hud-title {
+  color: #ffdc00;
+  font-weight: bold;
 }
 
 .modal {
@@ -55,7 +70,7 @@ canvas {
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(8, 12, 20, 0.85);
+  background: rgba(10, 15, 25, 0.85);
   padding: 20px;
 }
 
@@ -65,56 +80,71 @@ canvas {
 
 .modal-card {
   width: 100%;
-  max-width: 520px;
-  background: #141c2c;
-  border: 2px solid #60a5fa;
-  border-radius: 10px;
-  padding: 20px;
+  max-width: 720px;
+  background: #0a0f19;
+  border: 3px solid #32dc64;
+  border-radius: 15px;
+  padding: 24px;
+}
+
+.end-card {
+  max-width: 560px;
+  text-align: center;
 }
 
 .modal-tag {
-  color: #22c55e;
+  color: #32dc64;
+  font-size: 28px;
   font-weight: bold;
-  font-size: 13px;
-  letter-spacing: 0.5px;
+  margin-bottom: 14px;
 }
 
 .options {
   display: grid;
-  gap: 8px;
-  margin-top: 14px;
+  gap: 10px;
+  margin-top: 16px;
 }
 
-.options button,
-#restart-btn {
+.options button {
   width: 100%;
   text-align: left;
-  padding: 10px 14px;
-  border-radius: 6px;
-  border: 1px solid #4287f5;
-  background: #1c273a;
-  color: #f0f5fa;
-  font-size: 15px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid #2878f0;
+  background: #131d30;
+  color: #ffffff;
+  font-size: 20px;
   cursor: pointer;
 }
 
-.options button:hover,
-#restart-btn:hover {
-  background: #243856;
-  border-color: #facc15;
+.options button:hover {
+  background: #1c2b47;
+  border-color: #ffdc00;
+}
+
+.quiz-hint {
+  margin-top: 16px;
+  color: #ffdc00;
+  font-size: 20px;
+}
+
+.end-note {
+  color: #d0d8e8;
+  font-size: 20px;
 }
 
 #restart-btn {
-  text-align: center;
-  margin-top: 12px;
-  background: #22c55e;
-  color: #0c1018;
+  margin-top: 14px;
+  padding: 10px 22px;
+  border-radius: 8px;
+  border: none;
+  background: #32dc64;
+  color: #0a0f19;
+  font-size: 20px;
   font-weight: bold;
+  cursor: pointer;
 }
 
-.feedback {
-  margin-top: 12px;
-  font-size: 14px;
-  min-height: 20px;
-  color: #facc15;
+#restart-btn:hover {
+  background: #46ee78;
 }
