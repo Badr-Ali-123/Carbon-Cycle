@@ -1,82 +1,65 @@
-const TILE_SIZE = 32;
-const MAZE_LAYOUT = [
-  "#####################",
-  "#o........#........o#",
-  "#.###.###.#.###.###.#",
-  "#...................#",
-  "#.###.#.#####.#.###.#",
-  "#.....#...#...#.....#",
-  "#####.### # ###.#####",
-  "    #.#   H   #.#    ",
-  "#####.# ## ## #.#####",
-  "   ...  #   #  ...   ",
-  "#####.# ##### #.#####",
-  "    #.#   P   #.#    ",
-  "#####.#.#####.#.#####",
-  "#.........#.........#",
-  "#.###.###.#.###.###.#",
-  "#o..#.....#.....#..o#",
-  "###.#.#.#####.#.#.###",
-  "#.....#...#...#.....#",
-  "#.#######.#.#######.#",
-  "#...................#",
-  "#####################",
+const TILE = 40;
+const MAZE = [
+  "####################",
+  "#..................#",
+  "#.###.###..###.###.#",
+  "#..................#",
+  "#.###.#.####.#.###.#",
+  "#.....#......#.....#",
+  "###.#.##.##.##.#.###",
+  "#...#..........#...#",
+  "#.#.###.####.###.#.#",
+  "#..................#",
+  "#.###.#.####.#.###.#",
+  "#.....#......#.....#",
+  "#.###.###..###.###.#",
+  "#..................#",
+  "####################",
 ];
 
-const ROWS = MAZE_LAYOUT.length;
-const COLS = MAZE_LAYOUT[0].length;
+const ROWS = MAZE.length;
+const COLS = MAZE[0].length;
 const canvas = document.getElementById("gameCanvas");
-canvas.width = COLS * TILE_SIZE;
-canvas.height = ROWS * TILE_SIZE;
+canvas.width = COLS * TILE;
+canvas.height = ROWS * TILE;
 const ctx = canvas.getContext("2d");
 
-const SCIENCE_FACTS = [
-  "Photosynthesis: Plants absorb CO2 and sunlight to make glucose.",
-  "Respiration & Decomposition: Organisms and microbes return carbon to air and soil.",
-  "Ocean Sink: Surface waters dissolve CO2; marine life uses carbon for shells.",
-  "Fossil Fuels: Burning coal, oil, and gas releases long-stored carbon rapidly.",
-  "Deforestation: Clearing forests reduces CO2 uptake and releases stored biomass carbon.",
+const QUESTIONS = [
+  ["Which sphere contains carbon dioxide in the air?", ["Atmosphere", "Geosphere", "Biosphere"], 0],
+  ["Which process removes CO2 from the atmosphere?", ["Combustion", "Photosynthesis", "Respiration"], 1],
+  ["Which sphere includes oceans and rivers?", ["Biosphere", "Atmosphere", "Hydrosphere"], 2],
+  ["Where is carbon stored in rocks and fossil fuels?", ["Geosphere", "Hydrosphere", "Atmosphere"], 0],
+  ["What releases carbon when fossil fuels are burned?", ["Photosynthesis", "Combustion", "Condensation"], 1],
+  ["How do oceans absorb atmospheric carbon?", ["By dissolving CO2", "By burning coal", "By melting rocks"], 0],
+  ["Which process releases carbon when organisms decay?", ["Evaporation", "Photosynthesis", "Decomposition"], 2],
+  ["What can excess atmospheric CO2 cause?", ["Global cooling", "Global warming", "Less sunlight"], 1],
+  ["Which sphere includes plants and animals?", ["Geosphere", "Hydrosphere", "Biosphere"], 2],
+  ["How can climate change affect humans?", ["More extreme heat", "No weather changes", "Less flooding everywhere"], 0],
 ];
 
-const QUIZ_QUESTIONS = [
-  {
-    question: "Which process removes CO2 from the atmosphere using sunlight?",
-    options: ["Respiration", "Photosynthesis", "Combustion", "Decomposition"],
-    answer: 1,
-    explain: "Photosynthesis uses sunlight, water, and CO2 to produce glucose and oxygen.",
-  },
-  {
-    question: "What gas is released when organisms respire or fossil fuels burn?",
-    options: ["Nitrogen", "Neon", "Carbon dioxide", "Hydrogen"],
-    answer: 2,
-    explain: "Both cellular respiration and fossil fuel combustion release CO2.",
-  },
-  {
-    question: "How do oceans act as a major carbon sink?",
-    options: [
-      "By turning CO2 into rock in seconds",
-      "By dissolving CO2 and supporting shell-building life",
-      "By blocking sunlight from land plants",
-      "By trapping methane in clouds",
-    ],
-    answer: 1,
-    explain: "CO2 dissolves into seawater and is used by marine organisms for calcium carbonate structures.",
-  },
-  {
-    question: "Why does large-scale deforestation affect the carbon cycle?",
-    options: [
-      "It increases plant CO2 absorption",
-      "It stops ocean currents",
-      "It lowers CO2 uptake and releases stored carbon",
-      "It creates new coal deposits quickly",
-    ],
-    answer: 2,
-    explain: "Fewer trees mean less photosynthesis and more stored carbon entering the atmosphere.",
-  },
+const ENEMY_COLOURS = ["#ff4646", "#b450ff", "#ff9628"];
+const INITIAL_ENEMIES = [
+  [18, 13],
+  [1, 13],
+  [18, 1],
 ];
 
-let state;
-let quizQueue = [];
+let walls = new Set();
+let particles = new Set();
+let shuffledQuestions = [];
+let player = { x: 1, y: 1 };
+let direction = { x: 0, y: 0 };
+let enemies = [];
+let score = 0;
+let lives = 3;
+let collected = 0;
+let questionIndex = 0;
+let quizActive = false;
+let gameOver = false;
+let won = false;
+let feedback = "";
+let moveTimer = 0;
+let enemyTimer = 0;
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -87,342 +70,261 @@ function shuffle(arr) {
   return copy;
 }
 
-function createHazards(spawns) {
-  const specs = [
-    { name: "Fossil Fuel", color: "#ef4444", speed: 2.2 },
-    { name: "Deforestation", color: "#a855f7", speed: 2.0 },
-    { name: "Wildfire", color: "#f97316", speed: 2.4 },
-  ];
-  return spawns.map((pos, idx) => {
-    const spec = specs[idx % specs.length];
-    return {
-      startX: pos.x,
-      startY: pos.y,
-      x: pos.x,
-      y: pos.y,
-      dx: 0,
-      dy: 0,
-      color: spec.color,
-      speed: spec.speed,
-      stabilized: false,
-    };
-  });
+function validPosition(x, y) {
+  return x >= 0 && x < COLS && y >= 0 && y < ROWS && !walls.has(`${x},${y}`);
 }
 
 function resetGame() {
-  const walls = new Set();
-  const pellets = new Set();
-  const powerPellets = new Set();
-  const spawns = [];
-  let playerStart = { x: 10, y: 11 };
+  walls = new Set();
+  particles = new Set();
 
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const ch = MAZE_LAYOUT[r][c];
-      const key = `${c},${r}`;
-      if (ch === "#") walls.add(key);
-      else if (ch === ".") pellets.add(key);
-      else if (ch === "o") powerPellets.add(key);
-      else if (ch === "P") playerStart = { x: c, y: r };
-      else if (ch === "H") spawns.push({ x: c, y: r });
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const cell = MAZE[y][x];
+      if (cell === "#") walls.add(`${x},${y}`);
+      else if (cell === ".") particles.add(`${x},${y}`);
     }
   }
 
-  quizQueue = shuffle(QUIZ_QUESTIONS);
-  state = {
-    walls,
-    pellets,
-    powerPellets,
-    playerStart,
-    px: playerStart.x,
-    py: playerStart.y,
-    pdx: 0,
-    pdy: 0,
-    queuedDir: { x: 0, y: 0 },
-    hazards: createHazards(spawns),
-    score: 0,
-    lives: 3,
-    stabilizedTimer: 0,
-    factIndex: 0,
-    mode: "PLAYING",
-    activeQuiz: null,
-  };
+  player = { x: 1, y: 1 };
+  direction = { x: 0, y: 0 };
+  particles.delete(`${player.x},${player.y}`);
+
+  enemies = INITIAL_ENEMIES.map(([x, y]) => ({ x, y }));
+  shuffledQuestions = shuffle(QUESTIONS);
+
+  score = 0;
+  lives = 3;
+  collected = 0;
+  questionIndex = 0;
+  quizActive = false;
+  gameOver = false;
+  won = false;
+  feedback = "";
+  moveTimer = 0;
+  enemyTimer = 0;
+
   document.getElementById("quiz-modal").classList.add("hidden");
   document.getElementById("end-modal").classList.add("hidden");
   updateHud();
 }
 
-function canMove(gx, gy, walls) {
-  if (gy === 9 && (gx < 0 || gx >= COLS)) return true;
-  return gx >= 0 && gx < COLS && gy >= 0 && gy < ROWS && !walls.has(`${gx},${gy}`);
+function updateHud() {
+  document.getElementById("score").textContent = `Score: ${score}`;
+  document.getElementById("lives").textContent = `Lives: ${lives}`;
+  document.getElementById("quiz-progress").textContent = `Quiz: ${questionIndex}/10`;
+  document.getElementById("feedback-bar").textContent = feedback;
 }
 
 function openQuiz() {
-  state.mode = "QUIZ";
-  state.pdx = 0;
-  state.pdy = 0;
-  state.queuedDir = { x: 0, y: 0 };
-  if (quizQueue.length === 0) quizQueue = shuffle(QUIZ_QUESTIONS);
-  const q = quizQueue.pop();
-  state.activeQuiz = q;
-
-  const modal = document.getElementById("quiz-modal");
+  if (questionIndex >= shuffledQuestions.length) return;
+  quizActive = true;
+  const [question, answers] = shuffledQuestions[questionIndex];
+  document.getElementById("quiz-question").textContent = question;
   const optionsEl = document.getElementById("quiz-options");
-  const feedbackEl = document.getElementById("quiz-feedback");
-  document.getElementById("quiz-question").textContent = q.question;
-  feedbackEl.textContent = "";
   optionsEl.innerHTML = "";
 
-  q.options.forEach((optText, idx) => {
+  answers.forEach((ans, idx) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = `${idx + 1}. ${optText}`;
-    btn.addEventListener("click", () => answerQuiz(idx));
+    btn.textContent = `${idx + 1}. ${ans}`;
+    btn.addEventListener("click", () => handleQuizAnswer(idx));
     optionsEl.appendChild(btn);
   });
 
+  document.getElementById("quiz-modal").classList.remove("hidden");
+}
+
+function handleQuizAnswer(choiceIdx) {
+  if (!quizActive || questionIndex >= shuffledQuestions.length) return;
+  const [, answers, correct] = shuffledQuestions[questionIndex];
+
+  if (choiceIdx === correct) {
+    score += 100;
+    feedback = "Correct! +100 points";
+  } else {
+    lives -= 1;
+    feedback = `Correct answer: ${answers[correct]}`;
+  }
+
+  questionIndex += 1;
+  quizActive = false;
+  document.getElementById("quiz-modal").classList.add("hidden");
+
+  if (lives <= 0) {
+    gameOver = true;
+    showEndModal();
+  } else if (particles.size === 0) {
+    won = true;
+    showEndModal();
+  }
+  updateHud();
+}
+
+function showEndModal() {
+  const modal = document.getElementById("end-modal");
+  const titleEl = document.getElementById("end-title");
+  titleEl.textContent = won ? "YOU SAVED THE PLANET!" : "GAME OVER";
+  titleEl.style.color = won ? "#32dc64" : "#ff4646";
+  document.getElementById("end-score").textContent = `Final score: ${score}`;
   modal.classList.remove("hidden");
 }
 
-function answerQuiz(choiceIdx) {
-  if (state.mode !== "QUIZ" || !state.activeQuiz) return;
-  const q = state.activeQuiz;
-  const feedbackEl = document.getElementById("quiz-feedback");
-  if (choiceIdx === q.answer) {
-    state.score += 50;
-    state.stabilizedTimer = 7.0;
-    state.factIndex = 0;
-    feedbackEl.textContent = `Correct! +50 pts & 7.0s Sink Active. ${q.explain}`;
-  } else {
-    state.factIndex = (state.factIndex + 1) % SCIENCE_FACTS.length;
-    feedbackEl.textContent = `Not quite. ${q.explain}`;
-  }
-  updateHud();
+function stepGame(dt) {
+  if (quizActive || gameOver || won) return;
 
-  setTimeout(() => {
-    document.getElementById("quiz-modal").classList.add("hidden");
-    state.activeQuiz = null;
-    if (state.pellets.size === 0 && state.powerPellets.size === 0) {
-      endGame(true);
-    } else {
-      state.mode = "PLAYING";
+  moveTimer += dt;
+  enemyTimer += dt;
+
+  if (moveTimer >= 150) {
+    moveTimer = 0;
+    const nx = player.x + direction.x;
+    const ny = player.y + direction.y;
+    if (validPosition(nx, ny)) {
+      player.x = nx;
+      player.y = ny;
     }
-  }, 1300);
-}
 
-function endGame(won) {
-  state.mode = "ENDED";
-  document.getElementById("end-title").textContent = won
-    ? "Carbon Cycle Balanced!"
-    : "Carbon Imbalance!";
-  document.getElementById("end-score").textContent = `Final Carbon Score: ${state.score}`;
-  document.getElementById("end-modal").classList.remove("hidden");
-}
-
-function updateHud() {
-  document.getElementById("score").textContent = `Carbon Score: ${state.score}`;
-  document.getElementById("lives").textContent = `Atom Stability (Lives): ${state.lives}`;
-  const sinkEl = document.getElementById("sink-status");
-  if (state.stabilizedTimer > 0) {
-    sinkEl.textContent = `Sink Active: ${state.stabilizedTimer.toFixed(1)}s`;
-    sinkEl.style.color = "#38bdf8";
-  } else {
-    sinkEl.textContent = "Sink Ready: Collect Green Orbs";
-    sinkEl.style.color = "#a5b4cb";
-  }
-  document.getElementById("fact-banner").textContent = `Fact: ${SCIENCE_FACTS[state.factIndex]}`;
-}
-
-function stepHazards(dt) {
-  for (const h of state.hazards) {
-    h.stabilized = state.stabilizedTimer > 0;
-    const speed = (h.stabilized ? h.speed * 0.65 : h.speed);
-    if (Math.abs(h.x - Math.round(h.x)) < 0.08 && Math.abs(h.y - Math.round(h.y)) < 0.08) {
-      const gx = Math.round(h.x);
-      const gy = Math.round(h.y);
-      h.x = gx;
-      h.y = gy;
-      const dirs = [
-        { x: 1, y: 0 },
-        { x: -1, y: 0 },
-        { x: 0, y: 1 },
-        { x: 0, y: -1 },
-      ].filter((d) => canMove(gx + d.x, gy + d.y, state.walls));
-      const nonReverse = dirs.filter((d) => !(d.x === -h.dx && d.y === -h.dy));
-      const choices = nonReverse.length > 0 ? nonReverse : dirs;
-      if (choices.length > 0) {
-        const pick = choices[Math.floor(Math.random() * choices.length)];
-        h.dx = pick.x;
-        h.dy = pick.y;
+    const pKey = `${player.x},${player.y}`;
+    if (particles.has(pKey)) {
+      particles.delete(pKey);
+      score += 10;
+      collected += 1;
+      if (collected % 10 === 0 && questionIndex < shuffledQuestions.length) {
+        openQuiz();
       }
-    }
-    h.x += h.dx * speed * dt;
-    h.y += h.dy * speed * dt;
-    if (h.x < -0.5) h.x = COLS - 0.5;
-    else if (h.x > COLS - 0.5) h.x = -0.5;
-  }
-}
-
-function update(dt) {
-  if (state.mode !== "PLAYING") return;
-
-  if (state.stabilizedTimer > 0) {
-    state.stabilizedTimer = Math.max(0, state.stabilizedTimer - dt);
-    updateHud();
-  }
-
-  const gx = Math.round(state.px);
-  const gy = Math.round(state.py);
-  if (Math.abs(state.px - gx) < 0.14 && Math.abs(state.py - gy) < 0.14) {
-    const { x: qx, y: qy } = state.queuedDir;
-    if ((qx !== 0 || qy !== 0) && canMove(gx + qx, gy + qy, state.walls)) {
-      state.px = gx;
-      state.py = gy;
-      state.pdx = qx;
-      state.pdy = qy;
-    }
-    if (!canMove(gx + state.pdx, gy + state.pdy, state.walls)) {
-      state.px = gx;
-      state.py = gy;
-      state.pdx = 0;
-      state.pdy = 0;
+      updateHud();
     }
   }
 
-  const playerSpeed = 4.6;
-  state.px += state.pdx * playerSpeed * dt;
-  state.py += state.pdy * playerSpeed * dt;
+  if (enemyTimer >= 350 && !quizActive) {
+    enemyTimer = 0;
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      const candidates = [
+        [e.x + 1, e.y],
+        [e.x - 1, e.y],
+        [e.x, e.y + 1],
+        [e.x, e.y - 1],
+      ].filter(([x, y]) => validPosition(x, y));
 
-  if (state.px < -0.5) state.px = COLS - 0.5;
-  else if (state.px > COLS - 0.5) state.px = -0.5;
-
-  const tileKey = `${Math.round(state.px)},${Math.round(state.py)}`;
-  if (state.pellets.has(tileKey)) {
-    state.pellets.delete(tileKey);
-    state.score += 10;
-    state.factIndex = (state.factIndex + 1) % SCIENCE_FACTS.length;
-    updateHud();
-  }
-  if (state.powerPellets.has(tileKey)) {
-    state.powerPellets.delete(tileKey);
-    openQuiz();
-    return;
-  }
-
-  if (state.pellets.size === 0 && state.powerPellets.size === 0) {
-    endGame(true);
-    return;
-  }
-
-  stepHazards(dt);
-
-  for (const h of state.hazards) {
-    const dist = Math.hypot(h.x - state.px, h.y - state.py);
-    if (dist < 0.55) {
-      if (h.stabilized) {
-        state.score += 100;
-        h.x = h.startX;
-        h.y = h.startY;
-        h.dx = 0;
-        h.dy = 0;
-        updateHud();
-      } else {
-        state.lives -= 1;
-        updateHud();
-        if (state.lives <= 0) {
-          endGame(false);
+      if (candidates.length > 0) {
+        let chosen;
+        if (Math.random() < 0.45) {
+          chosen = candidates.reduce((best, cur) => {
+            const dBest = Math.abs(best[0] - player.x) + Math.abs(best[1] - player.y);
+            const dCur = Math.abs(cur[0] - player.x) + Math.abs(cur[1] - player.y);
+            return dCur < dBest ? cur : best;
+          });
         } else {
-          state.px = state.playerStart.x;
-          state.py = state.playerStart.y;
-          state.pdx = 0;
-          state.pdy = 0;
-          state.queuedDir = { x: 0, y: 0 };
-          for (const hz of state.hazards) {
-            hz.x = hz.startX;
-            hz.y = hz.startY;
-            hz.dx = 0;
-            hz.dy = 0;
-          }
+          chosen = candidates[Math.floor(Math.random() * candidates.length)];
         }
-        break;
+        enemies[i] = { x: chosen[0], y: chosen[1] };
       }
     }
+  }
+
+  if (enemies.some((e) => e.x === player.x && e.y === player.y)) {
+    lives -= 1;
+    player = { x: 1, y: 1 };
+    direction = { x: 0, y: 0 };
+    enemies = INITIAL_ENEMIES.map(([x, y]) => ({ x, y }));
+    feedback = "Watch out! You lost a life.";
+    updateHud();
+  }
+
+  if (particles.size === 0 && !quizActive && lives > 0) {
+    won = true;
+    showEndModal();
+  }
+
+  if (lives <= 0 && !quizActive) {
+    gameOver = true;
+    showEndModal();
   }
 }
 
 function draw() {
-  ctx.fillStyle = "#0c1018";
+  ctx.fillStyle = "#0a0f19";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  for (const key of state.walls) {
-    const [wx, wy] = key.split(",").map(Number);
-    ctx.fillStyle = "#184480";
-    ctx.strokeStyle = "#4287f5";
-    ctx.lineWidth = 1;
+  ctx.fillStyle = "#2878f0";
+  for (const key of walls) {
+    const [x, y] = key.split(",").map(Number);
     ctx.beginPath();
-    ctx.roundRect(wx * TILE_SIZE + 2, wy * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4, 5);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = "#f0f5fa";
-  for (const key of state.pellets) {
-    const [cx, cy] = key.split(",").map(Number);
-    ctx.beginPath();
-    ctx.arc(cx * TILE_SIZE + TILE_SIZE / 2, cy * TILE_SIZE + TILE_SIZE / 2, 4, 0, Math.PI * 2);
+    ctx.roundRect(x * TILE, y * TILE, TILE, TILE, 5);
     ctx.fill();
   }
 
-  for (const key of state.powerPellets) {
-    const [cx, cy] = key.split(",").map(Number);
-    const x = cx * TILE_SIZE + TILE_SIZE / 2;
-    const y = cy * TILE_SIZE + TILE_SIZE / 2;
-    ctx.fillStyle = "#22c55e";
-    ctx.strokeStyle = "#f0f5fa";
-    ctx.lineWidth = 2;
+  ctx.fillStyle = "#32dc64";
+  for (const key of particles) {
+    const [x, y] = key.split(",").map(Number);
     ctx.beginPath();
-    ctx.arc(x, y, 9, 0, Math.PI * 2);
+    ctx.arc(x * TILE + 20, y * TILE + 20, 5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
   }
 
-  const px = (state.px + 0.5) * TILE_SIZE;
-  const py = (state.py + 0.5) * TILE_SIZE;
-  ctx.fillStyle = "#facc15";
+  // Pac-Man
+  const px = player.x * TILE + 20;
+  const py = player.y * TILE + 20;
+  ctx.fillStyle = "#ffdc00";
   ctx.beginPath();
-  ctx.arc(px, py, TILE_SIZE / 2 - 4, 0, Math.PI * 2);
+  ctx.arc(px, py, 16, 0, Math.PI * 2);
   ctx.fill();
 
-  for (const h of state.hazards) {
-    const hx = (h.x + 0.5) * TILE_SIZE;
-    const hy = (h.y + 0.5) * TILE_SIZE;
-    const r = TILE_SIZE / 2 - 4;
-    ctx.fillStyle = h.stabilized ? "#38bdf8" : h.color;
+  ctx.fillStyle = "#0a0f19";
+  ctx.beginPath();
+  ctx.moveTo(px, py);
+  ctx.lineTo(px + 17, py - 9);
+  ctx.lineTo(px + 17, py + 9);
+  ctx.closePath();
+  ctx.fill();
+
+  // Enemies
+  enemies.forEach((e, i) => {
+    const cx = e.x * TILE + 20;
+    const cy = e.y * TILE + 20;
+    const colour = ENEMY_COLOURS[i % ENEMY_COLOURS.length];
+
+    ctx.fillStyle = colour;
     ctx.beginPath();
-    ctx.arc(hx, hy, r, Math.PI, 0);
-    ctx.lineTo(hx + r, hy + r);
-    ctx.lineTo(hx - r, hy + r);
+    ctx.arc(cx, cy, 16, Math.PI, 0);
+    ctx.lineTo(cx + 16, cy + 15);
+    ctx.lineTo(cx - 16, cy + 15);
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = "#f0f5fa";
+    ctx.fillStyle = "#ffffff";
     ctx.beginPath();
-    ctx.arc(hx - 4, hy - 2, 3, 0, Math.PI * 2);
-    ctx.arc(hx + 4, hy - 2, 3, 0, Math.PI * 2);
+    ctx.arc(cx - 6, cy - 3, 5, 0, Math.PI * 2);
+    ctx.arc(cx + 6, cy - 3, 5, 0, Math.PI * 2);
     ctx.fill();
-  }
+
+    ctx.fillStyle = "#0a0f19";
+    ctx.beginPath();
+    ctx.arc(cx - 5, cy - 3, 2, 0, Math.PI * 2);
+    ctx.arc(cx + 7, cy - 3, 2, 0, Math.PI * 2);
+    ctx.fill();
+  });
 }
 
 window.addEventListener("keydown", (e) => {
-  if (state.mode === "QUIZ") {
-    const idx = ["1", "2", "3", "4"].indexOf(e.key);
-    if (idx !== -1) answerQuiz(idx);
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+    e.preventDefault();
+  }
+
+  if (quizActive) {
+    const idx = ["1", "2", "3"].indexOf(e.key);
+    if (idx !== -1) handleQuizAnswer(idx);
     return;
   }
-  if (["ArrowLeft", "a", "A"].includes(e.key)) state.queuedDir = { x: -1, y: 0 };
-  else if (["ArrowRight", "d", "D"].includes(e.key)) state.queuedDir = { x: 1, y: 0 };
-  else if (["ArrowUp", "w", "W"].includes(e.key)) state.queuedDir = { x: 0, y: -1 };
-  else if (["ArrowDown", "s", "S"].includes(e.key)) state.queuedDir = { x: 0, y: 1 };
+
+  if (!gameOver && !won) {
+    if (e.key === "ArrowUp") direction = { x: 0, y: -1 };
+    else if (e.key === "ArrowDown") direction = { x: 0, y: 1 };
+    else if (e.key === "ArrowLeft") direction = { x: -1, y: 0 };
+    else if (e.key === "ArrowRight") direction = { x: 1, y: 0 };
+  }
 });
 
 document.getElementById("restart-btn").addEventListener("click", resetGame);
@@ -430,9 +332,9 @@ document.getElementById("restart-btn").addEventListener("click", resetGame);
 resetGame();
 let lastTime = performance.now();
 function loop(now) {
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  const dt = now - lastTime;
   lastTime = now;
-  update(dt);
+  stepGame(dt);
   draw();
   requestAnimationFrame(loop);
 }
